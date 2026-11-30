@@ -48,6 +48,8 @@ class Bot(ILovePDF):
             bot_token=bot.API_TOKEN,
             plugins={"root": "plugins"},
         )
+        self._watchdog_task = None
+        self._reconnect_lock = asyncio.Lock()
 
     async def start(self):
         if dataBASE.MONGODB_URI:
@@ -124,94 +126,3 @@ class Bot(ILovePDF):
                     )
                     invite_link.append(inviteLink.invite_link)
                 else:
-                    inviteLink = f"https://telegram.dog/{inviteLink.username}"
-                    invite_link.append(inviteLink)
-            except errors.ChannelInvalid:
-                settings.UPDATE_CHANNEL = False
-                logger.debug(f"BoT NoT AdMiN iN UPDATE_CHANNEL")
-            except Exception as error:
-                logger.debug(f"⚠️ FORCE SUBSCRIPTION ERROR : {error}", exc_info=True)
-
-        logger.debug(
-            f"\n"
-            f"❤ BOT ID: {myID[0].id}\n"
-            f"❤ BOT FILENAME: {myID[0].first_name}\n"
-            f"❤ BOT USERNAME: {myID[0].username}\n\n"
-            f"❤ SOURCE-CODE By: @nabilanavab 👑\n"
-            f"❤ BOT CHANNEL: t.me/iLovePDF_bot\n\n"
-            f"{iLovePDF}"
-        )
-
-        # ----> NOTIFY. BROKEN WORKS <----
-        if settings.SEND_RESTART and len(works["u"]):
-            for u in works["u"]:
-                lang_code = await getLang(int(u))
-                msg, btn = await translate(
-                    text="RESTART['msg']", button="RESTART['btn']", lang_code=lang_code
-                )
-                await app.send_message(chat_id=int(u), text=msg, reply_markup=btn)
-        if settings.SEND_RESTART and len(works["g"]):
-            for g in works["g"]:
-                await app.send_message(chat_id=int(g[0]), text=f"restarted.. {g[1]}")
-
-        # -----> SETTING LOG CHANNEL <-----
-        if log.LOG_CHANNEL:
-            try:
-                if settings.UPDATE_CHANNEL:
-                    caption = (
-                        f"{myID[0].first_name} get started successfully...✅\n\n"
-                        f"FORCED CHANNEL:\n"
-                        f"invite_link: {str(invite_link[0]) if invite_link[0] is not None else '❌'}\n"
-                        f"get_member : {str(chanlCount) if invite_link[0] is not None else '❌'}\n"
-                    )
-                else:
-                    caption = f"{myID[0].first_name} get started successfully...✅"
-                if log.LOG_FILE and log.LOG_FILE[-4:] == ".log":
-                    doc = f"./{log.LOG_FILE}"
-                    markUp = InlineKeyboardMarkup(
-                        [[
-                            InlineKeyboardButton("♻️ refresh log ♻️", callback_data="log")
-                        ],[
-                            InlineKeyboardButton("◍ Close ◍", callback_data="close|admin")
-                        ],]
-                    )
-                else:
-                    doc = images.THUMBNAIL_URL
-                    markUp = InlineKeyboardMarkup(
-                        [[
-                            InlineKeyboardButton("◍ close ◍", callback_data="close|admin")
-                        ]]
-                    )
-                await app.send_document(
-                    chat_id=int(log.LOG_CHANNEL),
-                    document=doc,
-                    caption=caption,
-                    reply_markup=markUp,
-                )
-            except errors.ChannelInvalid:
-                log.LOG_CHANNEL = False
-                logger.debug(f"BoT NoT AdMiN iN LoG ChAnNeL")
-            except Exception as error:
-                logger.debug(f"⚠️ ERROR IN LOG CHANNEL - {error}", exc_info=True)
-
-    async def stop(self, *args):
-        await super().stop()
-
-
-if __name__ == "__main__":
-    if os.path.exists(f"{os.path.abspath(os.getcwd())}/work/nabilanavab"):
-        for chat in os.listdir("work/nabilanavab"):
-            if f"{chat}".startswith("-100"):
-                works["g"].append(
-                    [chat, [user for user in os.listdir(f"work/nabilanavab/{chat}")]]
-                )
-            else:
-                works["u"].append(chat)
-        shutil.rmtree(f"{os.path.abspath(os.getcwd())}/work")
-    os.makedirs("work/nabilanavab")
-
-    app = Bot()
-    app.run()
-
-# If you have any questions or suggestions, please feel free to reach out.
-# Together, we can make this project even better, Happy coding!  XD
